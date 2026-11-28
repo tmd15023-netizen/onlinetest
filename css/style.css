@@ -1109,6 +1109,14 @@ button {
   padding-top: 1px;
 }
 
+.cbt-question .choice-text {
+  font-size: 1em;
+}
+
+.cbt-question .cbt-mark {
+  font-size: 1em;
+}
+
 .exam-nav {
   margin-top: auto;
   padding-top: 24px;
@@ -1530,7 +1538,8 @@ button {
   border: 1px solid #d9e0ea;
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 0.98em;
+  font: inherit;
+  font-size: 1em;
   line-height: 1.55;
   align-items: flex-start;
 }
