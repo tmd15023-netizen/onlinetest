@@ -1,22 +1,40 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" oncontextmenu="return false">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>온코드랩 온라인 시험장</title>
+  <script>
+    (function () {
+      function blockContextMenu(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        return false;
+      }
+      window.addEventListener("contextmenu", blockContextMenu, true);
+      document.addEventListener("contextmenu", blockContextMenu, true);
+      window.addEventListener(
+        "keydown",
+        function (event) {
+          if (event.key === "ContextMenu") blockContextMenu(event);
+        },
+        true
+      );
+    })();
+  </script>
   <link rel="icon" href="img/logo.png" type="image/png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="css/style.css?v=20261130a" />
+  <link rel="stylesheet" href="css/style.css?v=20261130c" />
 </head>
 <body>
   <div id="app"></div>
-  <script src="js/data.js?v=20261130a"></script>
-  <script src="js/question.js?v=20261130a"></script>
-  <script src="js/notice-format.js?v=20261130a"></script>
-  <script src="js/storage.js?v=20261130a"></script>
-  <script src="js/api.js?v=20261130a"></script>
-  <script src="js/exam.js?v=20261130a"></script>
-  <script src="js/app.js?v=20261130a"></script>
-  <script src="js/admin.js?v=20261130a"></script>
+  <script src="js/data.js?v=20261130c"></script>
+  <script src="js/question.js?v=20261130c"></script>
+  <script src="js/notice-format.js?v=20261130c"></script>
+  <script src="js/storage.js?v=20261130c"></script>
+  <script src="js/api.js?v=20261130c"></script>
+  <script src="js/exam.js?v=20261130c"></script>
+  <script src="js/app.js?v=20261130c"></script>
+  <script src="js/admin.js?v=20261130c"></script>
 </body>
 </html>

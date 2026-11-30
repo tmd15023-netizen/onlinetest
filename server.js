@@ -3,7 +3,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
-const { APP, pickQuestions, examGradeLabel } = require("./js/data.js");
+const { APP, examGradeLabel } = require("./js/data.js");
+const { pickQuestions } = require("./question-bank.js");
 const {
   parseQuestionsFromText,
   parseAnswerKeyFromText,
@@ -768,6 +769,12 @@ function adminOnly(req, res, next) {
 }
 
 const app = express();
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "same-origin");
+  next();
+});
 app.param("id", (req, res, next, value) => {
   try {
     req.params.id = decodeURIComponent(String(value || "")).trim().split("/")[0];
@@ -837,8 +844,11 @@ async function sendExamMedia(req, res) {
 }
 app.get("/media/:examId/:name", sendExamMedia);
 app.get("/api/media/:examId/:name", sendExamMedia);
-app.use("/media", express.static(MEDIA_ROOT, { maxAge: "1h" }));
-app.use(express.static(__dirname, { maxAge: "7d", index: false }));
+app.use("/media", express.static(MEDIA_ROOT, { maxAge: "1h", dotfiles: "deny", index: false }));
+const publicStatic = { maxAge: "7d", index: false, dotfiles: "deny" };
+app.use("/css", express.static(path.join(__dirname, "css"), publicStatic));
+app.use("/js", express.static(path.join(__dirname, "js"), publicStatic));
+app.use("/img", express.static(path.join(__dirname, "img"), publicStatic));
 app.get("/", (_req, res) => {
   res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(__dirname, "index.html"));

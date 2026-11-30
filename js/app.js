@@ -832,6 +832,113 @@ function stopExamTimer() {
   }
 }
 
+function inExamRoom() {
+  return Boolean(document.querySelector(".cbt-shell"));
+}
+
+function isExamAnswerField(target) {
+  return Boolean(target && target.closest && target.closest(".cbt-short"));
+}
+
+function warnExamLeave() {
+  if (!inExamRoom()) return;
+  const box = document.getElementById("exam-guard");
+  if (!box) return;
+  state.examLeaveCount = (state.examLeaveCount || 0) + 1;
+  const text = box.querySelector("p");
+  if (text) {
+    text.textContent = `시험 화면을 벗어났습니다 (${state.examLeaveCount}회). 시험 중에는 다른 창으로 이동하지 마세요.`;
+  }
+  box.hidden = false;
+}
+
+function installExamGuard() {
+  if (installExamGuard.done) return;
+  installExamGuard.done = true;
+
+  document.addEventListener(
+    "contextmenu",
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+  document.addEventListener(
+    "dragstart",
+    (e) => {
+      if (!inExamRoom()) return;
+      e.preventDefault();
+    },
+    true
+  );
+  document.addEventListener(
+    "copy",
+    (e) => {
+      if (!inExamRoom() || isExamAnswerField(e.target)) return;
+      e.preventDefault();
+    },
+    true
+  );
+  document.addEventListener(
+    "cut",
+    (e) => {
+      if (!inExamRoom() || isExamAnswerField(e.target)) return;
+      e.preventDefault();
+    },
+    true
+  );
+  document.addEventListener(
+    "paste",
+    (e) => {
+      if (!inExamRoom()) return;
+      e.preventDefault();
+    },
+    true
+  );
+  document.addEventListener(
+    "selectstart",
+    (e) => {
+      if (!inExamRoom() || isExamAnswerField(e.target)) return;
+      if (e.target.closest && e.target.closest("button, a, input, textarea, label")) return;
+      e.preventDefault();
+    },
+    true
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!inExamRoom()) return;
+      const key = String(e.key || "").toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+      const devtools = e.key === "F12" || (ctrl && e.shiftKey && ["i", "j", "c", "k"].includes(key));
+      const page = ctrl && ["u", "s", "p"].includes(key);
+      const editing = isExamAnswerField(e.target);
+      const steal = ctrl && ["c", "x", "a"].includes(key) && !editing;
+      const paste = ctrl && key === "v";
+      if (devtools || page || steal || paste) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) warnExamLeave();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (!inExamRoom()) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("[data-guard-close]")) {
+      const box = document.getElementById("exam-guard");
+      if (box) box.hidden = true;
+    }
+  });
+}
+
 function examSectionName(session, item) {
   return item.section || session.category || session.title;
 }
@@ -1030,6 +1137,10 @@ function renderExam() {
 
   document.getElementById("app").innerHTML = `
     <div class="cbt-shell ${session.layout === "stack" ? "is-stack" : ""}" style="--exam-font:${session.fontScale}">
+      <div class="exam-guard" id="exam-guard" hidden role="status">
+        <p>시험 화면을 벗어났습니다. 시험 중에는 다른 창으로 이동하지 마세요.</p>
+        <button type="button" data-guard-close>확인</button>
+      </div>
       <header class="cbt-head">
         <div class="cbt-cell"><span class="cbt-k">종목</span><strong>${escapeHtml(session.title)}</strong></div>
         <div class="cbt-cell cbt-time"><span class="cbt-k">남은시간</span><strong class="cbt-timer ${remain < 5 * 60 * 1000 ? "warn" : ""}">${ExamEngine.formatTime(remain)}</strong></div>
@@ -1398,4 +1509,7 @@ function render() {
 }
 
 window.addEventListener("hashchange", render);
-window.addEventListener("DOMContentLoaded", render);
+window.addEventListener("DOMContentLoaded", () => {
+  installExamGuard();
+  render();
+});

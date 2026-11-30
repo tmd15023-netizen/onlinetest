@@ -54,6 +54,7 @@ html, body {
   min-height: 100%;
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
 }
 
 body {
@@ -1166,6 +1167,45 @@ button {
   background: #e8edf4;
   color: #1b2433;
   --exam-font: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cbt-shell .cbt-short {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.exam-guard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #fff4e5;
+  color: #8a4b08;
+  border-bottom: 1px solid #f0c98a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.exam-guard[hidden] { display: none; }
+
+.exam-guard button {
+  flex: none;
+  border: 0;
+  background: #8a4b08;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media print {
+  .cbt-shell { display: none !important; }
 }
 
 .cbt-head {
