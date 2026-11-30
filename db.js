@@ -60,6 +60,7 @@ const examSchema = new mongoose.Schema(
     demoBest: Number,
     password: { type: String, default: "" },
     questions: { type: Array, default: [] },
+    contentRepairs: { type: [String], default: [] },
     sort: { type: Number, default: 0 },
   },
   { collection: "exams", id: false }
@@ -92,6 +93,28 @@ async function saveExternalProgress(userId, examId, completed) {
   }
   return ExternalProgress.findOneAndUpdate({ userId, examId }, { $set: changes },
     { upsert: true, new: true, setDefaultsOnInsert: true }).lean();
+}
+
+const ExamRepairBackup = mongoose.model("ExamRepairBackup", new mongoose.Schema({
+  examId: String, revision: String, savedAt: String, original: mongoose.Schema.Types.Mixed,
+}, { collection: "exam_repair_backups" }));
+ExamRepairBackup.schema.index({ examId: 1, revision: 1 }, { unique: true });
+
+async function applyOfficialExamCorrection(id) {
+  const { REVISION, correctQuestions } = require("./exam-corrections.js");
+  await ensureMongo();
+  if (!mongoReady()) throw new Error("MongoDB에 연결되지 않아 수정하지 않았습니다.");
+  const exam = await Exam.findOne({ id }).lean();
+  if (!exam) throw new Error("시험을 찾을 수 없습니다.");
+  if ((exam.contentRepairs || []).includes(REVISION)) return { id, alreadyApplied: true };
+  const { questions, changed } = correctQuestions(exam);
+  await ExamRepairBackup.updateOne({ examId: id, revision: REVISION }, { $setOnInsert: {
+    examId: id, revision: REVISION, savedAt: new Date().toISOString(), original: exam,
+  } }, { upsert: true });
+  const saved = await Exam.findOneAndUpdate({ _id: exam._id, questions: exam.questions,
+    contentRepairs: { $ne: REVISION } }, { $set: { questions }, $addToSet: { contentRepairs: REVISION } }, { new: true }).lean();
+  if (!saved) throw new Error("문항이 다른 곳에서 변경되었습니다. 새로고침 후 다시 확인해 주세요.");
+  return { id, changed, backedUp: true, revision: REVISION };
 }
 
 const noticeSchema = new mongoose.Schema(
@@ -596,6 +619,7 @@ async function ensureNotices(_defaults) {
 }
 
 module.exports = {
+  applyOfficialExamCorrection,
   listExternalProgress,
   saveExternalProgress,
   connectMongo,

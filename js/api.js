@@ -77,6 +77,9 @@ window.Api = {
   saveSettings(body) {
     return this.request("/api/admin/settings", { method: "PUT", body: JSON.stringify(body) });
   },
+  applyOfficialExamCorrections() {
+    return this.request("/api/admin/exam-corrections/20261130", { method: "POST", body: "{}" });
+  },
   adminExams() {
     return this.request("/api/admin/exams");
   },

@@ -19,7 +19,7 @@ const NAV = [
   { id: "history", href: "#/history", label: "응시 내역", icon: ICONS.history },
 ];
 
-const CIRCLES = ["①", "②", "③", "④", "⑤"];
+const CIRCLES = [..."①②③④⑤⑥⑦⑧⑨⑩⑪⑫"];
 
 let state = {
   category: "all",
@@ -1015,8 +1015,6 @@ function renderExam() {
     ExamEngine.submit(session).catch((err) => alert(err.message));
     return;
   }
-  const mcqLens = session.questions.filter((item) => !isShortQuestion(item)).map((item) => (item.choices || []).length);
-  const bubbleCount = Math.min(5, Math.max(4, ...(mcqLens.length ? mcqLens : [4])));
   const sections = [];
   session.questions.forEach((item) => {
     const name = examSectionName(session, item);
@@ -1074,7 +1072,7 @@ function renderExam() {
                       isShortQuestion(item)
                         ? `<button class="omr-short ${selected !== undefined && String(selected).trim() !== "" ? "on" : ""}" data-go="${idx}">주관식</button>`
                         : `<div class="omr-bubbles">
-                      ${Array.from({ length: bubbleCount }, (_, choiceIdx) => {
+                      ${Array.from({ length: Math.max(4, (item.choices || []).length) }, (_, choiceIdx) => {
                         const enabled = choiceIdx < (item.choices || []).length;
                         return `<button type="button" class="omr-dot ${selectedMcqIndexes(selected).includes(choiceIdx) ? "on" : ""}" data-omr-q="${item.no}" data-omr-idx="${choiceIdx}" data-omr-i="${idx}" ${enabled ? "" : "disabled"} title="${item.no}번 ${choiceIdx + 1}">${choiceIdx + 1}</button>`;
                       }).join("")}

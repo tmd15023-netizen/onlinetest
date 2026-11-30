@@ -1239,6 +1239,15 @@ app.put("/api/admin/settings", auth, adminOnly, async (req, res) => {
   });
 });
 
+app.post("/api/admin/exam-corrections/20261130", auth, adminOnly, async (req, res) => {
+  try {
+    const { EXAM_IDS } = require("./exam-corrections.js");
+    const results = [];
+    for (const id of EXAM_IDS) results.push(await dbx.applyOfficialExamCorrection(id));
+    res.json({ ok: true, results });
+  } catch (err) { res.status(409).json({ error: err.message || "공식 검수 수정에 실패했습니다." }); }
+});
+
 app.get("/api/admin/exams", auth, adminOnly, async (req, res) => {
   const exams = await listAllExams();
   res.json(

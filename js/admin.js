@@ -174,7 +174,7 @@ function bindQuestionImages(root, images, onChange) {
 
 function registeredQuestionEditHtml(item, index) {
   const short = isShortQuestion(item);
-  const choices = item.choices && item.choices.length ? item.choices.concat(["", "", "", "", ""]).slice(0, 5) : ["", "", "", "", ""];
+  const choices = item.choices && item.choices.length ? item.choices.concat(Array(5).fill("")).slice(0, Math.max(5, item.choices.length)) : Array(5).fill("");
   const picked = new Set(mcqAnswerIndexes(item));
   return `
     <div class="review-item editing" data-q-index="${index}" data-q-editor>
@@ -357,7 +357,7 @@ function readMcqAnswerFrom(root, item) {
 
 function previewChoiceCount(item) {
   const n = Array.isArray(item.choices) ? item.choices.length : 0;
-  return Math.max(4, Math.min(5, n || 4));
+  return Math.max(4, n || 4);
 }
 
 function readPreviewItemFromDom(item, index) {
@@ -737,6 +737,12 @@ async function renderAdminExams() {
         <p>시험을 만들고, 등록된 시험을 수정하거나 삭제할 수 있습니다. 목록에서 위·아래로 순서를 바꾸면 응시 화면에도 그대로 반영됩니다.</p>
       </section>
       ${error ? `<p class="form-banner err">${escapeHtml(error)}</p>` : ""}
+      <section class="card page-card" style="padding:20px 24px;margin-bottom:16px">
+        <h2 style="font-size:15px">2급 공식 정답 검수</h2>
+        <p class="exam-desc">A·B형의 인정 답안, 선택지와 누락 문장을 수정합니다. 적용 전 원본은 DB에 백업됩니다.</p>
+        <button type="button" class="btn btn-primary" id="apply-official-corrections">2급 검수 수정 적용</button>
+        <p id="official-corrections-status" class="form-banner" role="status" aria-live="polite"></p>
+      </section>
       <section class="card page-card" style="padding:20px 24px 24px">
         <h2 style="font-size:15px;margin-bottom:12px">새 시험 만들기</h2>
         <form id="create-exam" class="admin-form">
@@ -795,6 +801,23 @@ async function renderAdminExams() {
   );
   bindChrome();
   bindGradeFields(document.getElementById("create-exam"));
+  document.getElementById("apply-official-corrections")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    const banner = document.getElementById("official-corrections-status");
+    button.disabled = true;
+    button.textContent = "백업 후 수정 중…";
+    try {
+      const result = await Api.applyOfficialExamCorrections();
+      const count = result.results.reduce((sum, item) => sum + (item.changed || []).length, 0);
+      setBanner(banner, count ? `A·B형 ${count}개 문항 수정 완료. 원본 백업과 DB 저장을 마쳤습니다.` : "A·B형 모두 공식 검수 수정이 이미 적용되어 있습니다.", true);
+      button.textContent = "공식 검수 수정 완료 ✓";
+    } catch (err) {
+      setBanner(banner, err.message, false);
+      button.disabled = false;
+      button.textContent = "2급 검수 수정 적용";
+    }
+  });
   document.getElementById("create-exam")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
